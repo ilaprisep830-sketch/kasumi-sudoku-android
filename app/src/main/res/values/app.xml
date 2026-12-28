@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Судоку Касуми</string>
+    <color name="pine">#105953</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#FFEBCD</item>
+        <item name="android:colorAccent">@color/pine</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">#FFFDF8</item>
+        <item name="android:statusBarColor">#FFEBCD</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
