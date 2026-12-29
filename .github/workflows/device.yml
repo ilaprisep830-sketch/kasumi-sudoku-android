@@ -30,9 +30,19 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           image="system-images;android-35;google_apis;x86_64"
           sdkmanager --install "emulator" "$image" > "$RUNNER_TEMP/sdk.log"
-          avdmanager create avd --name kasumi --package "$image" --device pixel_5 <<< "no"
+          # The CLI tools and the emulator can choose different default AVD directories.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --name kasumi --package "$image" --device pixel_5 \
+            --path "$ANDROID_AVD_HOME/kasumi.avd" <<< "no"
+          test -s "$ANDROID_AVD_HOME/kasumi.avd/config.ini"
+          if [[ ! -f "$ANDROID_AVD_HOME/kasumi.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s/kasumi.avd\ntarget=android-35\n' \
+              "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/kasumi.ini"
+          fi
+          emulator -list-avds
           adb start-server
-          emulator -avd kasumi -accel on -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator -avd kasumi -accel on -no-window -no-snapshot -no-boot-anim -noaudio -gpu swiftshader -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           for i in {1..150}; do
             if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == "1" ]]; then
