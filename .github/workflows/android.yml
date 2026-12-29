@@ -25,12 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           node --check app/src/main/assets/game.js
+          node --check app/src/main/assets/journey.js
           node --check app/src/main/assets/art.js
           node tests/puzzles.cjs
           python3 -m venv "$RUNNER_TEMP/uitest"
           "$RUNNER_TEMP/uitest/bin/pip" install --quiet playwright==1.56.0
           export CHROME_BIN="$(command -v google-chrome)"
           "$RUNNER_TEMP/uitest/bin/python" tests/play.py
+          "$RUNNER_TEMP/uitest/bin/python" tests/modes.py
 
       - name: Ensure SDK platform 35 and Build Tools 35.0.0 are installed
         shell: bash
@@ -54,6 +56,10 @@ jobs:
             unset KEY_B64
           fi
           bash tools/build.sh
+          if [[ "$GITHUB_REPOSITORY" == 'ilaprisep830-sketch/kasumi-sudoku-android' ]]; then
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs dist/Kasumi-Sudoku.apk |
+              grep -F 'certificate SHA-256 digest: ba000cecdd2ef21df9da6c27be65378972725f3d5fe81f446879aa84371b2859'
+          fi
 
       - name: Upload signed APK and checksum
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -71,5 +77,11 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Судоку Касуми $GITHUB_REF_NAME" \
-            --notes "Android 8.0+. 500 уровней, задачи дня, 15 достижений. Игра работает без интернета." \
+            --notes "Android 8.0 и новее. Для обновления откройте Kasumi-Sudoku.apk поверх версии 1.0 из GitHub, сохранив игру на устройстве.
+
+          - 1 500 классических уровней и 150 мини-судоку 6 × 6.
+          - Спринт на 3, 5 и 10 минут, «Один шанс» и «Дзен».
+          - Коды задач для друзей, 30 достижений, 9 рангов и ежедневные задания.
+          - Темы «Сакура» и «Зима», подсказки с иллюстрациями, автоматические заметки и избранное.
+          - Вся игра работает без интернета." \
             dist/Kasumi-Sudoku.apk dist/Kasumi-Sudoku.apk.sha256

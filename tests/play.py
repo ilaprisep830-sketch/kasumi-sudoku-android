@@ -119,10 +119,11 @@ with sync_playwright() as pw:
     click('nav','levels')
     click('chooseLevels')
     click('difficulty',4)
-    click('page',3)
-    click('level','4-99')
-    assert not db()['attempts']['4-99']['limited']
-    win('4-99')
+    click('book',2)
+    click('page',11)
+    click('level','4-299')
+    assert not db()['attempts']['4-299']['limited']
+    win('4-299')
     assert '12' in db()['awards']
     click('allLevels')
     click('nav','stats')

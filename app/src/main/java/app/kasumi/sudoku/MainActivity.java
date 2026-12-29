@@ -2,10 +2,12 @@ package app.kasumi.sudoku;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.HapticFeedbackConstants;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -39,7 +41,7 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(frame);
-        palette(false, true);
+        palette("light", true);
         game.setBackgroundColor(Color.rgb(255,235,206));
         game.setVerticalScrollBarEnabled(false);
         game.setHorizontalScrollBarEnabled(false);
@@ -64,11 +66,14 @@ public final class MainActivity extends Activity {
         game.loadUrl("file:///android_asset/index.html");
     }
 
-    private void palette(boolean dark, boolean home) {
+    private void palette(String theme, boolean home) {
         final Window w = getWindow();
-        final int topColor = Color.parseColor(dark ? (home ? "#082431" : "#10252D") :
-            (home ? "#FFEBCD" : "#F8F6EF"));
-        final int bottomColor = Color.parseColor(dark ? "#10252D" : "#F8F6EF");
+        boolean snow = "winter".equals(theme), spring = "sakura".equals(theme);
+        boolean dark = "dark".equals(theme) || snow;
+        final int bottomColor = Color.parseColor(snow ? "#111E36" : spring ? "#FCF3F0"
+            : dark ? "#10252D" : "#F8F6EF");
+        final int topColor = home ? Color.parseColor(snow ? "#081742" : spring ? "#FEE8D4"
+            : dark ? "#082431" : "#FFEBCD") : bottomColor;
         frame.setBackground(new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             new int[] {topColor, bottomColor}));
@@ -79,9 +84,30 @@ public final class MainActivity extends Activity {
         w.getDecorView().setSystemUiVisibility(dark ? old & ~light : old | light);
     }
     private final class ThemeBridge {
-        @JavascriptInterface public void theme(final boolean dark, final boolean home) {
+        @JavascriptInterface public void theme(final String theme, final boolean home) {
             runOnUiThread(new Runnable() {
-                @Override public void run() { if (game != null) palette(dark,home); }
+                @Override public void run() { if (game != null) palette(theme,home); }
+            });
+        }
+        @JavascriptInterface public void tap(final boolean mistake) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (game != null) game.performHapticFeedback(mistake ?
+                        HapticFeedbackConstants.LONG_PRESS : HapticFeedbackConstants.KEYBOARD_TAP);
+                }
+            });
+        }
+        @JavascriptInterface public void challenge(final String code) {
+            if (code == null || !code.matches("[KMSXZ][1-5][0-9]{3}(-3|-5|-10)?")) return;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (game == null || isFinishing()) return;
+                    Intent intent = new Intent(Intent.ACTION_SEND);
+                    intent.setType("text/plain");
+                    intent.putExtra(Intent.EXTRA_TEXT, "Сыграем в Судоку Касуми? Открой «Режимы» → «Ввести код» и введи " +
+                        code + ".\nhttps://github.com/ilaprisep830-sketch/kasumi-sudoku-android/releases/latest");
+                    startActivity(Intent.createChooser(intent, "Поделиться задачей"));
+                }
             });
         }
     }

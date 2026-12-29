@@ -7,7 +7,7 @@ permissions:
 jobs:
   device:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,6 +20,8 @@ jobs:
           gh release download --pattern 'Kasumi-Sudoku.apk*'
           sha256sum -c Kasumi-Sudoku.apk.sha256
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Kasumi-Sudoku.apk
+          gh release download v1.0.0 --pattern 'Kasumi-Sudoku.apk' --dir previous
+          echo "3783d1868cf857f58799cfe6e02d2633321fc1654435ed4365e8c97361495fc7  previous/Kasumi-Sudoku.apk" | sha256sum -c -
 
       - name: Start a clean Android 15 phone
         run: |
@@ -56,9 +58,9 @@ jobs:
           tail -n 80 "$RUNNER_TEMP/emulator.log"
           exit 1
 
-      - name: Install, play a move and restore it after a cold start
+      - name: Play in 1.0, upgrade in place and check the new modes
         run: |
-          adb install Kasumi-Sudoku.apk
+          adb install previous/Kasumi-Sudoku.apk
           python3 tests/device.py
 
       - name: Save screenshots
